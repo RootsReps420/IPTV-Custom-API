@@ -451,10 +451,13 @@ class XtreamCatalogue:
         cid = str(category_id or "").strip()
         if not cid:
             return
+        # Rows without an epg_channel_id never get listings from the panel; asking only adds wait.
         missing = [
             row
             for row in rows
-            if not str(row.get("now_title") or "").strip() and str(row.get("stream_id") or "").strip()
+            if not str(row.get("now_title") or "").strip()
+            and str(row.get("stream_id") or "").strip()
+            and str(row.get("epg_channel_id") or "").strip()
         ]
         if not missing:
             return

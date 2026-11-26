@@ -4109,7 +4109,8 @@ async function loadItems(opts) {
   }
   renderItems();
   if (kind === "live") {
-    const missing = state.items.filter((item) => !item.now_title).length;
+    // Channels without an EPG id never fill in; do not re-poll for them.
+    const missing = state.items.filter((item) => !item.now_title && item.epg_channel_id).length;
     if (missing > 0 && (state.epgTries || 0) < 3) {
       state.epgTries = (state.epgTries || 0) + 1;
       window.setTimeout(() => {

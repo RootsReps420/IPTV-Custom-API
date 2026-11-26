@@ -673,7 +673,8 @@ class WatchSyncer:
 
     def _download_short_epg(self, cfg) -> int:
         """Now/next for UK live streams via get_short_epg. xmltv.php is too large/slow on this panel."""
-        streams = list(self.guide.data.streams)
+        # Only channels with an epg_channel_id ever get listings (772 of 2094 on the current panel).
+        streams = [s for s in self.guide.data.streams if str(s.get("epg_channel_id") or "").strip()]
         total = len(streams)
         self.guide.set_phase("epg", message=f"EPG 0/{total} channels", total=total)
         if not total:
