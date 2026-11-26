@@ -36,8 +36,9 @@ EPG_NAME = "watch_epg.json"
 META_NAME = "watch_sync.json"
 _B64 = re.compile(r"^[A-Za-z0-9+/]{8,}={0,2}$")
 _NOT_ALNUM = re.compile(r"[^a-z0-9]+")
-# Old panel: "UK| Sky Sports". New panel: "EU | UK | GENERAL".
-_UK_GROUP = re.compile(r"(^uk\s*\||\|\s*uk\s*\|)", re.I)
+# Old panel: "UK| Sky Sports". Other panels: "EU | UK | GENERAL", "EU | UK SPORT".
+# \b keeps "EU | UKRAINE" out.
+_UK_GROUP = re.compile(r"(^uk\s*\||\|\s*uk\s*\||^eu\s*\|\s*uk\b)", re.I)
 _ARABIC_SCRIPT = re.compile(r"[\u0600-\u06FF]")
 _SKIP_LIBRARY = re.compile(
     r"("
@@ -62,7 +63,7 @@ _EN_LIBRARY = re.compile(
 )
 _VIP_LIVE = re.compile(r"^vip\s*\|", re.I)
 _VIP_LIVE_SKIP = re.compile(
-    r"^vip\s*\|\s*(christmas|4\s*golden\s*relax|music\s*concerts)\b",
+    r"^vip\s*\|\s*(christmas|4\s*golden\s*relax|music\s*concerts|shahid|vip-premiun\s*ar|ramadan)\b",
     re.I,
 )
 _NON_EN_LANG = re.compile(
