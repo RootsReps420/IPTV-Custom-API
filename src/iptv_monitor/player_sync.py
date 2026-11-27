@@ -64,7 +64,7 @@ EPG_HORIZON = 24 * 3600
 EPG_FLOOR = 15 * 60
 EPG_PER_CHANNEL = 40
 CAT_WORKERS = 4
-EPG_WORKERS = 8
+EPG_WORKERS = 16
 _LIVE_SYNC_KEYS = _LIVE_KEYS
 _CATCH_ALL = re.compile(
     r"^(all|all\s*(channels?|tvs?|tv|live|streams?)|for you)$",

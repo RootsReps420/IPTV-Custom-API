@@ -302,6 +302,17 @@ def score_search(query: str, name: str, extras: list[str]) -> tuple[int, str]:
     return 0, ""
 
 
+def _has_future_row(rows: list[dict[str, Any]], stamp: int) -> bool:
+    """True if any listing has not finished yet."""
+    for row in rows:
+        try:
+            if int(row["stop"]) > stamp:
+                return True
+        except (KeyError, TypeError, ValueError):
+            continue
+    return False
+
+
 def listings_to_guide_rows(listings: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Xtream get_short_epg rows → the start/stop/title shape decorate() expects."""
     rows: list[dict[str, Any]] = []
@@ -696,7 +707,9 @@ class WatchGuide:
         with self._lock:
             self.data.epg[sid] = rows
             if epg_id:
-                self.data.epg.setdefault(epg_id, rows)
+                # Overwrite: setdefault kept the first (long expired) listings under the EPG id
+                # forever, and lookups try the EPG id first, so channels showed no now/next.
+                self.data.epg[epg_id] = rows
             for raw in (sid, epg_id, str(stream.get("name") or "").strip()):
                 for key in epg_alias_keys(raw):
                     self.data.aliases.setdefault(key, sid)
@@ -1292,21 +1305,31 @@ class WatchGuide:
         )
 
     def _epg_rows(self, *keys: str) -> list[dict[str, Any]] | None:
+        """First listings found under any key that still have a programme ending in the future.
+
+        A key whose listings have all finished is skipped, so stale data under one key
+        cannot hide fresh data under the next.
+        """
+        stamp = int(time.time())
+        fallback: list[dict[str, Any]] | None = None
         for raw in keys:
             key = str(raw or "").strip()
             if not key:
                 continue
-            rows = self.data.epg.get(key) or self.data.epg.get(key.lower())
-            if rows:
-                return rows
+            candidates = [self.data.epg.get(key) or self.data.epg.get(key.lower())]
             mapped = self.data.aliases.get(norm_epg_key(key))
             if not mapped and "." in key:
                 mapped = self.data.aliases.get(norm_epg_key(key.rsplit(".", 1)[0]))
             if mapped:
-                rows = self.data.epg.get(mapped) or self.data.epg.get(mapped.lower())
-                if rows:
+                candidates.append(self.data.epg.get(mapped) or self.data.epg.get(mapped.lower()))
+            for rows in candidates:
+                if not rows:
+                    continue
+                if _has_future_row(rows, stamp):
                     return rows
-        return None
+                if fallback is None:
+                    fallback = rows
+        return fallback
 
     def _now_next_from_rows(
         self, rows: list[dict[str, Any]], now: int | None = None
