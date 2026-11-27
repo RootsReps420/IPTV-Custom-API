@@ -64,7 +64,7 @@ EPG_HORIZON = 24 * 3600
 EPG_FLOOR = 15 * 60
 EPG_PER_CHANNEL = 40
 CAT_WORKERS = 4
-EPG_WORKERS = 16
+EPG_WORKERS = 8
 _LIVE_SYNC_KEYS = _LIVE_KEYS
 _CATCH_ALL = re.compile(
     r"^(all|all\s*(channels?|tvs?|tv|live|streams?)|for you)$",
@@ -688,14 +688,20 @@ class WatchSyncer:
             sid = str(stream.get("stream_id") or "").strip()
             if not sid:
                 return stream, []
-            try:
-                resp = client.get(
-                    f"{cfg.base}/player_api.php",
-                    params={**creds, "action": "get_short_epg", "stream_id": sid, "limit": "4"},
-                )
-            except Exception:
-                return stream, []
-            if resp.status_code >= 400:
+            resp = None
+            # The panel answers 503 (sometimes 429) when too many calls arrive at once.
+            for attempt in range(3):
+                try:
+                    resp = client.get(
+                        f"{cfg.base}/player_api.php",
+                        params={**creds, "action": "get_short_epg", "stream_id": sid, "limit": "4"},
+                    )
+                except Exception:
+                    return stream, []
+                if resp.status_code not in (429, 503):
+                    break
+                time.sleep(1.5 * (attempt + 1))
+            if resp is None or resp.status_code >= 400:
                 return stream, []
             try:
                 payload = resp.json()
